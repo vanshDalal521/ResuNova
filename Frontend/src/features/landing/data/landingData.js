@@ -211,7 +211,7 @@ export const plans = [
   },
   {
     name: 'Pro',
-    price: '$19',
+    price: '₹1',
     period: '/month',
     tagline: 'Unlock unlimited potential',
     features: [

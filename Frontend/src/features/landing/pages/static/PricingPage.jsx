@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { Check, ArrowRight, Sparkles, Zap, Building2 } from 'lucide-react'
 import Logo from '../../../../components/Logo'
 import FooterSection from '../../sections/FooterSection'
+import { useAuth } from '../../../auth/hooks/useAuth'
 import '../../style/featuresPage.scss'
 
 const ease = [0.23, 1, 0.32, 1]
@@ -28,7 +29,7 @@ const plans = [
   },
   {
     name: 'Pro',
-    price: '$19',
+    price: '₹1',
     period: '/month',
     desc: 'Unlimited analyses with full feature access',
     features: [
@@ -66,14 +67,15 @@ const plans = [
 
 const faqs = [
   { q: 'How does the rolling 24-hour window work?', a: 'Unlike monthly limits, ResuNova resets your usage 24 hours after each analysis. This means you always have fresh quota available when you need it most — no waiting until the next month.' },
-  { q: 'Can I switch between plans at any time?', a: 'Yes. Upgrade to Pro instantly and your features activate immediately. Downgrade anytime and you keep Pro access until the end of your current billing period.' },
-  { q: 'What payment methods do you accept?', a: 'We accept all major credit cards (Visa, Mastercard, Amex) via Stripe. Enterprise customers can also pay via invoice with NET 30 terms.' },
+  { q: 'Can I switch between plans at any time?', a: 'Yes. Submit a UPI payment from the upgrade page and Pro activates as soon as an admin verifies it. You keep Pro access until the end of your paid period.' },
+  { q: 'What payment methods do you accept?', a: 'Pro is paid via UPI. Scan the QR on the upgrade page, pay the listed amount, and submit your transaction reference. An admin verifies the payment and activates Pro, usually within a few hours. Enterprise customers can also pay via invoice with NET 30 terms.' },
   { q: 'Is there a free trial for Pro?', a: 'No trial needed — the Starter plan is free forever with 3 analyses per 24-hour period. Upgrade to Pro only when you need unlimited analyses and advanced features.' },
   { q: 'What happens when I reach my analysis limit?', a: 'On the Starter plan, you will see a countdown timer showing when your oldest analysis expires and a new slot opens. Pro users never hit limits.' },
 ]
 
 export default function PricingPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
 
   return (
     <main className="sp">
@@ -170,7 +172,13 @@ export default function PricingPage() {
                 className={`pricing-card__cta ${plan.popular ? 'pricing-card__cta--primary' : ''}`}
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
-                onClick={() => navigate(plan.href)}
+                onClick={() => {
+                  if (plan.name === 'Pro') {
+                    navigate(user ? '/upgrade' : '/login')
+                    return
+                  }
+                  navigate(plan.href)
+                }}
               >
                 {plan.cta} <ArrowRight size={14} />
               </motion.button>
