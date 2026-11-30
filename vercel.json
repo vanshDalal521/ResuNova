@@ -1,37 +1,22 @@
 {
   "version": 2,
   "builds": [
-    {
-      "src": "Backend/src/app.js",
-      "use": "@vercel/node",
-      "config": {
-        "maxDuration": 60
-      }
-    },
-    {
-      "src": "Frontend/package.json",
-      "use": "@vercel/static-build",
-      "config": {
-        "distDir": "dist"
-      }
-    }
+    { "src": "Backend/src/app.js", "use": "@vercel/node" },
+    { "src": "Frontend/next.config.js", "use": "@vercel/static-build" }
   ],
+
+  "env": {
+    "GOOGLE_GENAI_API_KEY": "@google-genai-key",
+    "MONGO_URI": "@mongo-uri",
+    "JWT_SECRET": "@jwt-secret",
+    "FRONTEND_URL": "@frontend-url",
+    "PRO_PRICE_INR": "1",
+    "STRIPE_SECRET_KEY": "@stripe-secret",
+    "STRIPE_WEBHOOK_SECRET": "@stripe-webhook",
+    "STRIPE_PRO_PRICE_ID": "@stripe-price-id"
+  },
   "routes": [
-    {
-      "src": "/api/(.*)",
-      "dest": "Backend/src/app.js"
-    },
-    {
-      "handle": "filesystem"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "Frontend/$1"
-    },
-    {
-      "src": "/(.*)",
-      "status": 404,
-      "dest": "Frontend/index.html"
-    }
+    { "src": "/api/(.*)", "dest": "Backend/src/app.js" },
+    { "src": "/(.*)", "dest": "Frontend/dist/$1" }
   ]
 }
