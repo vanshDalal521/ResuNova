@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react"
+import { useNavigate } from "react-router"
 import { motion, AnimatePresence } from "framer-motion"
 import { Crown, X, Zap, MessageSquare, Map, Sparkles, Clock, CheckCircle } from "lucide-react"
-import { createCheckoutSession } from "../features/auth/services/payment.api"
-import toast from "react-hot-toast"
 import "./upgradeModal.scss"
 
 const MODAL_CONFIG = {
@@ -50,6 +49,7 @@ const MODAL_CONFIG = {
 }
 
 export default function UpgradeToProModal({ open, reason, usageResetAt, onClose, onSecondary, intendedFeature }) {
+  const navigate = useNavigate()
   const dialogRef = useRef(null)
   const previousActiveElement = useRef(null)
 
@@ -97,15 +97,9 @@ export default function UpgradeToProModal({ open, reason, usageResetAt, onClose,
     return `${m}m`
   }
 
-  const handleUpgrade = async () => {
-    try {
-      const data = await createCheckoutSession()
-      if (data.url) {
-        window.location.href = data.url
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to start checkout")
-    }
+  const handleUpgrade = () => {
+    onClose()
+    navigate("/upgrade")
   }
 
   const handleSecondary = () => {
@@ -200,7 +194,7 @@ export default function UpgradeToProModal({ open, reason, usageResetAt, onClose,
 
             {/* Trust note */}
             <p className="upgrade-modal__trust">
-              Secure checkout. Cancel anytime.
+              Instant Pro activation via secure payment gateway.
             </p>
           </motion.div>
         </motion.div>

@@ -7,6 +7,7 @@ const {
     deleteAdminUserController,
     getAdminReportsController,
     deleteAdminReportController,
+    getAdminPaymentsController,
 } = require("../controllers/admin.controller")
 
 const adminRouter = Router()
@@ -20,5 +21,6 @@ adminRouter.patch("/users/:userId", updateAdminUserController)
 adminRouter.delete("/users/:userId", deleteAdminUserController)
 adminRouter.get("/reports", getAdminReportsController)
 adminRouter.delete("/reports/:reportId", deleteAdminReportController)
+adminRouter.get("/payments", getAdminPaymentsController)
 
 module.exports = adminRouter

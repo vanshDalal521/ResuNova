@@ -1,6 +1,8 @@
+const mongoose = require("mongoose")
 const userModel = require("../models/user.model")
 const interviewReportModel = require("../models/interviewReport.model")
 const usageEventModel = require("../models/usageEvent.model")
+const paymentModel = require("../models/payment.model")
 
 /**
  * GET /api/admin/stats
@@ -20,10 +22,16 @@ async function getAdminStatsController(req, res, next) {
             recentAnalysesTotal,
             recentAnalysesCompleted,
             recentAnalysesFailed,
+            paidPayments,
+            revenueAgg,
         ] = await Promise.all([
             userModel.countDocuments(),
             userModel.countDocuments({ role: "admin" }),
-            userModel.countDocuments({ plan: "pro", subscriptionStatus: "active" }),
+            userModel.countDocuments({
+                plan: "pro",
+                subscriptionStatus: "active",
+                $or: [{ proExpiresAt: null }, { proExpiresAt: { $gt: now } }],
+            }),
             interviewReportModel.countDocuments(),
             interviewReportModel.aggregate([
                 { $group: { _id: null, avgScore: { $avg: "$matchScore" } } }
@@ -31,10 +39,18 @@ async function getAdminStatsController(req, res, next) {
             usageEventModel.countDocuments({ createdAt: { $gte: last24h } }),
             usageEventModel.countDocuments({ createdAt: { $gte: last24h }, status: "COMPLETED" }),
             usageEventModel.countDocuments({ createdAt: { $gte: last24h }, status: "FAILED" }),
+            paymentModel.countDocuments({ status: "PAID" }),
+            paymentModel.aggregate([
+                { $match: { status: "PAID" } },
+                { $group: { _id: null, total: { $sum: "$amount" } } },
+            ]),
         ])
 
         const avgMatchScore = scoreAgg.length > 0 && scoreAgg[0].avgScore != null
             ? Math.round(scoreAgg[0].avgScore)
+            : 0
+        const totalRevenue = revenueAgg.length > 0 && revenueAgg[0].total != null
+            ? revenueAgg[0].total
             : 0
 
         res.json({
@@ -50,6 +66,10 @@ async function getAdminStatsController(req, res, next) {
                     total: recentAnalysesTotal,
                     completed: recentAnalysesCompleted,
                     failed: recentAnalysesFailed,
+                },
+                payments: {
+                    paid: paidPayments,
+                    totalRevenue,
                 },
             },
         })
@@ -116,6 +136,8 @@ async function updateAdminUserController(req, res, next) {
 
         if (plan && ["starter", "pro"].includes(plan)) {
             targetUser.plan = plan
+            // Admin-granted plans are not time-limited; clear any manual-payment expiry.
+            targetUser.proExpiresAt = null
             if (plan === "pro" && subscriptionStatus === undefined) {
                 targetUser.subscriptionStatus = "active"
             } else if (plan === "starter" && subscriptionStatus === undefined) {
@@ -132,6 +154,7 @@ async function updateAdminUserController(req, res, next) {
             if (role === "admin") {
                 targetUser.plan = "pro"
                 targetUser.subscriptionStatus = "active"
+                targetUser.proExpiresAt = null
             }
         }
 
@@ -168,6 +191,7 @@ async function deleteAdminUserController(req, res, next) {
         await Promise.all([
             interviewReportModel.deleteMany({ user: userId }),
             usageEventModel.deleteMany({ userId }),
+            paymentModel.deleteMany({ user: userId }),
         ])
 
         res.json({
@@ -238,6 +262,27 @@ async function deleteAdminReportController(req, res, next) {
     }
 }
 
+/**
+ * GET /api/admin/payments
+ * List payment gateway transactions across all users.
+ */
+async function getAdminPaymentsController(req, res, next) {
+    try {
+        const payments = await paymentModel
+            .find()
+            .select("-signature")
+            .sort({ createdAt: -1 })
+            .limit(200)
+            .populate("user", "username email role plan subscriptionStatus proExpiresAt")
+            .lean()
+
+        res.json({ success: true, payments })
+    } catch (error) {
+        console.error("getAdminPayments error:", error.message)
+        next(error)
+    }
+}
+
 module.exports = {
     getAdminStatsController,
     getAdminUsersController,
@@ -245,4 +290,5 @@ module.exports = {
     deleteAdminUserController,
     getAdminReportsController,
     deleteAdminReportController,
+    getAdminPaymentsController,
 }

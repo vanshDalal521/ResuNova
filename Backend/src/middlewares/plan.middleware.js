@@ -1,14 +1,15 @@
 const userModel = require("../models/user.model")
+const { isActivePro } = require("../services/entitlement.service")
 
 const STARTER_MONTHLY_LIMIT = 3
 
 async function requirePro(req, res, next) {
     try {
-        const user = await userModel.findById(req.user.id)
+        const user = await userModel.findById(req.user.id).select("role plan subscriptionStatus proExpiresAt")
         if (!user) {
             return res.status(401).json({ success: false, message: "User not found" })
         }
-        if (user.role !== "admin" && (user.plan !== "pro" || user.subscriptionStatus !== "active")) {
+        if (!isActivePro(user)) {
             return res.status(403).json({
                 success: false,
                 message: "This feature requires an active Pro subscription.",
@@ -23,7 +24,7 @@ async function requirePro(req, res, next) {
 
 async function checkReportLimit(req, res, next) {
     try {
-        const user = await userModel.findById(req.user.id)
+        const user = await userModel.findById(req.user.id).select("role plan subscriptionStatus proExpiresAt reportsUsedThisMonth lastReportReset")
         if (!user) {
             return res.status(401).json({ success: false, message: "User not found" })
         }
@@ -40,7 +41,7 @@ async function checkReportLimit(req, res, next) {
         }
 
         // Admin and Pro users have unlimited reports
-        if (user.role === "admin" || (user.plan === "pro" && user.subscriptionStatus === "active")) {
+        if (isActivePro(user)) {
             req.dbUser = user
             return next()
         }
@@ -61,17 +62,19 @@ async function checkReportLimit(req, res, next) {
 }
 
 async function incrementReportCount(userId) {
+    const now = new Date()
     const result = await userModel.findOneAndUpdate(
         {
             _id: userId,
             $or: [
                 { role: "admin" },
-                { plan: "pro", subscriptionStatus: "active" },
+                { plan: "pro", subscriptionStatus: "active", proExpiresAt: null },
+                { plan: "pro", subscriptionStatus: "active", proExpiresAt: { $gt: now } },
                 { reportsUsedThisMonth: { $lt: STARTER_MONTHLY_LIMIT } }
             ]
         },
         { $inc: { reportsUsedThisMonth: 1 } },
-        { new: true, select: "reportsUsedThisMonth plan subscriptionStatus" }
+        { new: true, select: "reportsUsedThisMonth plan subscriptionStatus proExpiresAt" }
     )
     return result
 }

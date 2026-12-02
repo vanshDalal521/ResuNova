@@ -26,7 +26,11 @@ const Home = () => {
   const navigate = useNavigate()
 
   const isAdmin = user?.role === 'admin'
-  const isPro = isAdmin || (user?.plan === 'pro' && user?.subscriptionStatus === 'active')
+  const isPro = isAdmin || (
+    user?.plan === 'pro'
+    && user?.subscriptionStatus === 'active'
+    && (!user?.proExpiresAt || new Date(user.proExpiresAt).getTime() > Date.now())
+  )
   const usage = entitlements?.usage
   const used = usage?.used ?? 0
   const limit = usage?.limit ?? 3

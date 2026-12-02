@@ -30,14 +30,17 @@ function isAdmin(user) {
  * Check whether a user is actively Pro (or Admin, who gets full Pro privileges).
  */
 function isActivePro(user) {
-    return isAdmin(user) || (user?.plan === "pro" && user?.subscriptionStatus === "active")
+    if (isAdmin(user)) return true
+    if (user?.plan !== "pro" || user?.subscriptionStatus !== "active") return false
+    if (user.proExpiresAt && new Date(user.proExpiresAt).getTime() <= Date.now()) return false
+    return true
 }
 
 /**
  * Get the effective entitlements for a user.
  */
 async function getUserEntitlements(userId) {
-    const user = await userModel.findById(userId).select("role plan subscriptionStatus reportsUsedThisMonth lastReportReset")
+    const user = await userModel.findById(userId).select("role plan subscriptionStatus proExpiresAt reportsUsedThisMonth lastReportReset")
     if (!user) throw new Error("User not found")
 
     return computeEntitlements(user)
@@ -51,6 +54,7 @@ function computeEntitlements(user) {
         role: user.role || "user",
         isAdmin: isAdmin(user),
         subscriptionStatus: user.subscriptionStatus,
+        proExpiresAt: user.proExpiresAt || null,
         ...caps,
     }
 }
@@ -60,7 +64,7 @@ function computeEntitlements(user) {
  * Counts COMPLETED events + active RESERVED/PROCESSING events within the window.
  */
 async function getFreeUsageStatus(userId) {
-    const user = await userModel.findById(userId).select("role plan subscriptionStatus reportsUsedThisMonth lastReportReset")
+    const user = await userModel.findById(userId).select("role plan subscriptionStatus proExpiresAt reportsUsedThisMonth lastReportReset")
     if (!user) throw new Error("User not found")
 
     if (isActivePro(user)) {
@@ -68,6 +72,8 @@ async function getFreeUsageStatus(userId) {
             plan: "pro",
             role: user.role || "user",
             isAdmin: isAdmin(user),
+            subscriptionStatus: user.subscriptionStatus,
+            proExpiresAt: user.proExpiresAt || null,
             usage: {
                 limit: null,
                 used: null,
@@ -129,6 +135,10 @@ async function getFreeUsageStatus(userId) {
 
     return {
         plan: "starter",
+        role: user.role || "user",
+        isAdmin: isAdmin(user),
+        subscriptionStatus: user.subscriptionStatus,
+        proExpiresAt: user.proExpiresAt || null,
         usage: {
             limit,
             used: completedCount,
@@ -149,7 +159,7 @@ async function getFreeUsageStatus(userId) {
  * Require a specific feature. Throws if not entitled.
  */
 async function requireFeature(userId, feature) {
-    const user = await userModel.findById(userId).select("role plan subscriptionStatus reportsUsedThisMonth lastReportReset")
+    const user = await userModel.findById(userId).select("role plan subscriptionStatus proExpiresAt reportsUsedThisMonth lastReportReset")
     if (!user) {
         const err = new Error("User not found")
         err.statusCode = 401
@@ -200,7 +210,7 @@ async function requireFeature(userId, feature) {
  * Returns the reservation event if successful, null if limit reached.
  */
 async function reserveAnalysisUsage(userId, requestId) {
-    const user = await userModel.findById(userId).select("role plan subscriptionStatus")
+    const user = await userModel.findById(userId).select("role plan subscriptionStatus proExpiresAt")
     if (!user) return null
 
     if (isActivePro(user)) {

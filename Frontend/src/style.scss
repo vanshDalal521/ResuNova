@@ -132,6 +132,14 @@ h1, h2, h3 {
     background: var(--bg);
 }
 
+.upgrade-spin {
+    animation: payment-spin 0.9s linear infinite;
+}
+
+@keyframes payment-spin {
+    to { transform: rotate(360deg); }
+}
+
 .payment-status-card {
     background: var(--card);
     backdrop-filter: blur(40px) saturate(180%);

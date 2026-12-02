@@ -64,7 +64,14 @@ cd ResuNova
   FRONTEND_URL=http://localhost:8080
   NODE_ENV=development
 
-  # Optional: Stripe billing
+  # Pro Plan Pricing & Razorpay Gateway
+  PRO_PRICE_INR=1
+  PRO_PLAN_DURATION_DAYS=30
+  RAZORPAY_KEY_ID=your_razorpay_key_id
+  RAZORPAY_KEY_SECRET=your_razorpay_key_secret
+  RAZORPAY_WEBHOOK_SECRET=your_razorpay_webhook_secret
+
+  # Optional: Stripe billing (alternative gateway)
   STRIPE_SECRET_KEY=your_stripe_secret_key
   STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret
   STRIPE_PRO_PRICE_ID=your_stripe_price_id

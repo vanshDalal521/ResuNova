@@ -67,8 +67,8 @@ const plans = [
 
 const faqs = [
   { q: 'How does the rolling 24-hour window work?', a: 'Unlike monthly limits, ResuNova resets your usage 24 hours after each analysis. This means you always have fresh quota available when you need it most — no waiting until the next month.' },
-  { q: 'Can I switch between plans at any time?', a: 'Yes. Submit a UPI payment from the upgrade page and Pro activates as soon as an admin verifies it. You keep Pro access until the end of your paid period.' },
-  { q: 'What payment methods do you accept?', a: 'Pro is paid via UPI. Scan the QR on the upgrade page, pay the listed amount, and submit your transaction reference. An admin verifies the payment and activates Pro, usually within a few hours. Enterprise customers can also pay via invoice with NET 30 terms.' },
+  { q: 'Can I switch between plans at any time?', a: 'Yes. Complete checkout from the upgrade page and Pro activates immediately as soon as the payment is confirmed. You keep Pro access until the end of your paid period.' },
+  { q: 'What payment methods do you accept?', a: 'We accept instant online payments via Razorpay (UPI, credit/debit cards, netbanking, and wallets) as well as Stripe for international cards. Enterprise customers can also pay via invoice with NET 30 terms.' },
   { q: 'Is there a free trial for Pro?', a: 'No trial needed — the Starter plan is free forever with 3 analyses per 24-hour period. Upgrade to Pro only when you need unlimited analyses and advanced features.' },
   { q: 'What happens when I reach my analysis limit?', a: 'On the Starter plan, you will see a countdown timer showing when your oldest analysis expires and a new slot opens. Pro users never hit limits.' },
 ]

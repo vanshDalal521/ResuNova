@@ -34,3 +34,8 @@ export async function deleteAdminReport(reportId) {
     const res = await api.delete(`/api/admin/reports/${reportId}`)
     return res.data
 }
+
+export async function fetchAdminPayments() {
+    const res = await api.get("/api/admin/payments")
+    return res.data
+}

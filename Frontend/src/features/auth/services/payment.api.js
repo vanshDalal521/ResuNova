@@ -5,8 +5,33 @@ const api = axios.create({
     withCredentials: true,
 })
 
+export async function getPaymentConfig() {
+    const response = await api.get("/api/payment/config")
+    return response.data
+}
+
+export async function getPaymentHistory() {
+    const response = await api.get("/api/payment/history")
+    return response.data
+}
+
+export async function createPaymentOrder() {
+    const response = await api.post("/api/payment/create-order")
+    return response.data
+}
+
+export async function verifyRazorpayPayment(payload) {
+    const response = await api.post("/api/payment/verify", payload)
+    return response.data
+}
+
 export async function createCheckoutSession() {
     const response = await api.post("/api/payment/create-checkout")
+    return response.data
+}
+
+export async function verifyStripeSession(sessionId) {
+    const response = await api.post("/api/payment/verify-stripe-session", { sessionId })
     return response.data
 }
 

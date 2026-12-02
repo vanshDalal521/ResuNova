@@ -63,7 +63,7 @@ async function generateInterViewReportController(req, res, next) {
         }
 
         // Determine feature scope based on plan (or admin role)
-        const user = await userModel.findById(req.user.id).select("role plan subscriptionStatus")
+        const user = await userModel.findById(req.user.id).select("role plan subscriptionStatus proExpiresAt")
         const isPro = isActivePro(user)
 
         const interViewReportByAi = await generateInterviewReport({
@@ -166,7 +166,7 @@ async function getInterviewReportByIdController(req, res, next) {
             return res.status(400).json({ success: false, message: "Interview ID is required" })
         }
 
-        const user = await userModel.findById(req.user.id).select("role plan subscriptionStatus")
+        const user = await userModel.findById(req.user.id).select("role plan subscriptionStatus proExpiresAt")
         const query = user?.role === "admin"
             ? { _id: interviewId }
             : { _id: interviewId, user: req.user.id }

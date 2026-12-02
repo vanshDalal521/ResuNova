@@ -10,7 +10,7 @@ export const useAuth = () => {
     if (!context) {
         throw new Error("useAuth must be used within an AuthProvider")
     }
-    const { user, setUser, entitlements, setEntitlements, loading, setLoading } = context
+    const { user, setUser, entitlements, setEntitlements, loading, setLoading, refreshUser } = context
 
 
     const handleLogin = async ({ email, password }) => {
@@ -67,5 +67,5 @@ export const useAuth = () => {
         }
     }
 
-    return { user, entitlements, setEntitlements, loading, handleRegister, handleLogin, handleLogout }
+    return { user, entitlements, setEntitlements, loading, refreshUser, handleRegister, handleLogin, handleLogout }
 }

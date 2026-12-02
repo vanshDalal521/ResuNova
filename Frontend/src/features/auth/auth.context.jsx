@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect } from "react";
+import { createContext, useState, useEffect, useCallback } from "react";
 import { getMe } from "./services/auth.api";
 
 
@@ -11,32 +11,35 @@ export const AuthProvider = ({ children }) => {
     const [entitlements, setEntitlements] = useState(null)
     const [loading, setLoading] = useState(true)
 
+    const refreshUser = useCallback(async () => {
+        try {
+            const data = await getMe()
+            if (data && data.user) {
+                setUser(data.user)
+                setEntitlements(data.entitlements || null)
+                return data.user
+            }
+            setUser(null)
+            setEntitlements(null)
+            return null
+        } catch {
+            setUser(null)
+            setEntitlements(null)
+            return null
+        }
+    }, [])
+
     useEffect(() => {
         const fetchUser = async () => {
-            try {
-                const data = await getMe()
-                if (data && data.user) {
-                    setUser(data.user)
-                    if (data.entitlements) {
-                        setEntitlements(data.entitlements)
-                    }
-                } else {
-                    setUser(null)
-                    setEntitlements(null)
-                }
-            } catch {
-                setUser(null)
-                setEntitlements(null)
-            } finally {
-                setLoading(false)
-            }
+            await refreshUser()
+            setLoading(false)
         }
         fetchUser()
-    }, [])
+    }, [refreshUser])
 
 
     return (
-        <AuthContext.Provider value={{ user, setUser, entitlements, setEntitlements, loading, setLoading }} >
+        <AuthContext.Provider value={{ user, setUser, entitlements, setEntitlements, loading, setLoading, refreshUser }} >
             {children}
         </AuthContext.Provider>
     )

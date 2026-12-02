@@ -11,6 +11,7 @@ import Landing from "./features/landing/pages/Landing";
 import CapabilityPreview from "./features/landing/pages/CapabilityPreview";
 import PaymentSuccess from "./features/payment/pages/Success";
 import PaymentCancel from "./features/payment/pages/Cancel";
+import Upgrade from "./features/payment/pages/Upgrade";
 import {
     Integrations, Changelog, Roadmap, ApiDocs,
     About, Blog, Careers, Press, PartnerProgram,
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
     { path: "/admin", element: <AdminPanel /> },
     { path: "/interview/:interviewId", element: <Protected><Interview /></Protected> },
     { path: "/preview/:capabilityId", element: <CapabilityPreview /> },
+    { path: "/upgrade", element: <Protected><Upgrade /></Protected> },
     { path: "/payment/success", element: <Protected><PaymentSuccess /></Protected> },
     { path: "/payment/cancel", element: <Protected><PaymentCancel /></Protected> },
     { path: "/features", element: <FeaturesPage /> },

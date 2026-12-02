@@ -181,7 +181,7 @@ const PAGES = {
     title: 'Privacy Policy',
     subtitle: 'How we collect, use, and protect your data.',
     sections: [
-      { heading: 'Data We Collect', text: 'Account information (email, username), profile data (resume, self-description), usage data (analyses generated, features accessed), and payment data (processed securely via Stripe).' },
+      { heading: 'Data We Collect', text: 'Account information (email, username), profile data (resume, self-description), usage data (analyses generated, features accessed), and payment data (processed securely via Razorpay and Stripe).' },
       { heading: 'How We Use Data', text: 'To generate interview reports, improve our AI models (anonymized), provide customer support, and send product updates with your consent.' },
       { heading: 'Data Storage & Security', text: 'All data encrypted at rest (AES-256) and in transit (TLS 1.3). We use MongoDB Atlas with SOC 2 compliance. Resumes and reports are stored for the duration of your account.' },
       { heading: 'Your Rights', text: 'Access, correct, or delete your data at any time via account settings. Export your data in JSON format. Withdraw consent for marketing communications.' },
@@ -236,7 +236,7 @@ const PAGES = {
     sections: [
       { heading: 'Scope', text: 'This DPA applies to the processing of personal data by ResuNova on behalf of its Enterprise customers, as defined in the applicable Master Services Agreement.' },
       { heading: 'Processing Details', text: 'Personal data includes user account information, resumes, job descriptions, and generated reports. Processed for the purpose of providing interview preparation services.' },
-      { heading: 'Sub-processors', text: 'Google Cloud Platform (infrastructure), MongoDB Atlas (database), Stripe (payments). Updated list available on request.' },
+      { heading: 'Sub-processors', text: 'Google Cloud Platform (infrastructure), MongoDB Atlas (database), Razorpay and Stripe (payments). Updated list available on request.' },
       { heading: 'Security Measures', text: 'Encryption at rest and in transit, access controls, regular security audits, employee confidentiality agreements, and incident response procedures.' },
       { heading: 'Contact', text: 'For DPA requests and inquiries, email legal@resunova.com. Signed DPAs are available upon request for Enterprise customers.' },
     ]

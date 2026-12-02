@@ -38,6 +38,10 @@ const userSchema = new mongoose.Schema({
         enum: ["active", "past_due", "canceled", "incomplete", "incomplete_expired", "trialing", "unpaid", null],
         default: null,
     },
+    proExpiresAt: {
+        type: Date,
+        default: null,
+    },
     reportsUsedThisMonth: {
         type: Number,
         default: 0,

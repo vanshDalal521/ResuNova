@@ -1,15 +1,14 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth'
-import { User, Mail, Calendar, Shield, ArrowLeft, LogOut, Crown, CreditCard } from 'lucide-react'
+import { User, Mail, Calendar, Shield, ArrowLeft, LogOut, Crown, Sparkles } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { createPortalSession } from '../services/payment.api'
 import "../style/profile.scss"
 
 const Profile = () => {
     const { user, handleLogout } = useAuth()
     const navigate = useNavigate()
-    const [portalLoading, setPortalLoading] = useState(false)
+    const [nowMs] = useState(() => Date.now())
 
     if (!user) return null
 
@@ -21,21 +20,18 @@ const Profile = () => {
 
     const initial = user.username?.charAt(0).toUpperCase() || "U"
     const isAdmin = user.role === 'admin'
-    const isPro = isAdmin || (user.plan === 'pro' && user.subscriptionStatus === 'active')
-
-    const handleManageBilling = async () => {
-        setPortalLoading(true)
-        try {
-            const data = await createPortalSession()
-            if (data.url) {
-                window.location.href = data.url
-            }
-        } catch (err) {
-            console.error('Failed to open billing portal:', err)
-        } finally {
-            setPortalLoading(false)
-        }
-    }
+    const isPro = isAdmin || (
+        user.plan === 'pro'
+        && user.subscriptionStatus === 'active'
+        && (!user.proExpiresAt || new Date(user.proExpiresAt).getTime() > nowMs)
+    )
+    const proExpiryLabel = user.proExpiresAt
+        ? new Date(user.proExpiresAt).toLocaleDateString('en-US', {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+        })
+        : null
 
     return (
         <motion.div
@@ -105,22 +101,58 @@ const Profile = () => {
                                 </div>
                                 <div className="info-item__content">
                                     <label>Plan</label>
-                                    <p>{isAdmin ? 'Admin — All Pro Features & Unlimited Reports' : isPro ? 'Pro — Unlimited Reports' : 'Starter — 3 Reports / 24h'}</p>
+                                    <p>
+                                        {isAdmin
+                                            ? 'Admin — All Pro Features & Unlimited Reports'
+                                            : isPro
+                                                ? `Pro — Unlimited Reports${proExpiryLabel ? ` · until ${proExpiryLabel}` : ''}`
+                                                : 'Starter — 3 Reports / 24h'}
+                                    </p>
                                 </div>
                             </div>
                         </div>
 
-                        {isPro && !isAdmin && (
+                        {!isAdmin && (
                             <div className="membership-section">
-                                <h3><CreditCard size={18} style={{ marginRight: '0.5rem' }} /> Subscription</h3>
-                                <button
-                                    className="action-btn action-btn--billing"
-                                    onClick={handleManageBilling}
-                                    disabled={portalLoading}
-                                >
-                                    <CreditCard size={18} />
-                                    <span>{portalLoading ? 'Opening...' : 'Manage Billing'}</span>
-                                </button>
+                                <h3><Crown size={18} style={{ marginRight: '0.5rem' }} /> Pro Membership</h3>
+
+                                {isPro ? (
+                                    <>
+                                        <p className="membership-copy">
+                                            You have full Pro access{proExpiryLabel ? ` until ${proExpiryLabel}` : ''}, including
+                                            unlimited analyses, behavioral questions, and 7-day preparation plans.
+                                        </p>
+                                        <div className="membership-actions">
+                                            <button
+                                                className="action-btn action-btn--billing"
+                                                onClick={() => navigate('/upgrade')}
+                                            >
+                                                <Sparkles size={18} />
+                                                <span>View Membership</span>
+                                            </button>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        {proExpiryLabel && (
+                                            <p className="membership-copy membership-copy--muted">
+                                                Your previous Pro plan ended on {proExpiryLabel}.
+                                            </p>
+                                        )}
+                                        <p className="membership-copy">
+                                            Unlock unlimited analyses and every Pro feature instantly via secure checkout.
+                                        </p>
+                                        <div className="membership-actions">
+                                            <button
+                                                className="action-btn action-btn--billing"
+                                                onClick={() => navigate('/upgrade')}
+                                            >
+                                                <Sparkles size={18} />
+                                                <span>Upgrade to Pro</span>
+                                            </button>
+                                        </div>
+                                    </>
+                                )}
                             </div>
                         )}
                     </div>

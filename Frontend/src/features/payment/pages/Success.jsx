@@ -1,24 +1,43 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { CheckCircle, ArrowLeft } from 'lucide-react'
-import { useNavigate } from 'react-router'
+import { CheckCircle, ArrowLeft, Loader2, AlertCircle } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/hooks/useAuth'
-import { fetchEntitlements } from '../../auth/services/entitlement.api'
+import { verifyStripeSession } from '../../auth/services/payment.api'
 
 export default function PaymentSuccess() {
   const navigate = useNavigate()
-  const { setEntitlements } = useAuth()
+  const [searchParams] = useSearchParams()
+  const { refreshUser } = useAuth()
+  const [verifying, setVerifying] = useState(true)
+  const [errorMessage, setErrorMessage] = useState('')
 
   useEffect(() => {
-    // Refresh entitlements after successful payment
-    const refresh = async () => {
+    let cancelled = false
+    const sessionId = searchParams.get('session_id')
+
+    const syncAccount = async () => {
       try {
-        const data = await fetchEntitlements()
-        if (setEntitlements) setEntitlements(data)
-      } catch { }
+        if (sessionId) {
+          await verifyStripeSession(sessionId)
+        }
+        await refreshUser()
+      } catch (err) {
+        if (!cancelled) {
+          setErrorMessage(
+            err.response?.data?.message || 'We could not confirm your payment yet. Please refresh or check your profile.'
+          )
+        }
+      } finally {
+        if (!cancelled) {
+          setVerifying(false)
+        }
+      }
     }
-    refresh()
-  }, [setEntitlements])
+
+    syncAccount()
+    return () => { cancelled = true }
+  }, [searchParams, refreshUser])
 
   return (
     <motion.main
@@ -32,11 +51,27 @@ export default function PaymentSuccess() {
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.2 }}
       >
-        <div className="payment-status-card__icon">
-          <CheckCircle size={48} />
+        <div className={`payment-status-card__icon ${errorMessage ? 'payment-status-card__icon--cancel' : ''}`}>
+          {verifying ? (
+            <Loader2 size={44} className="upgrade-spin" />
+          ) : errorMessage ? (
+            <AlertCircle size={48} />
+          ) : (
+            <CheckCircle size={48} />
+          )}
         </div>
-        <h1>Payment Successful!</h1>
-        <p>Welcome to ResuNova Pro. You now have unlimited access to all features.</p>
+        <h1>
+          {verifying
+            ? 'Activating Pro Access…'
+            : errorMessage
+              ? 'Verification Pending'
+              : 'Payment Successful!'}
+        </h1>
+        <p>
+          {verifying
+            ? 'Confirming your payment with the gateway and unlocking your Pro features.'
+            : errorMessage || 'Welcome to ResuNova Pro. You now have unlimited access to all features.'}
+        </p>
         <button className="payment-status-card__btn" onClick={() => navigate('/dashboard')}>
           <ArrowLeft size={16} />
           Go to Dashboard

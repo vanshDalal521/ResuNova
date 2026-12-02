@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router'
 import RevealText from '../../../components/RevealText'
 import PricingCard from '../components/PricingCard'
 import { plans, staggerContainer, fadeUp } from '../data/landingData'
-import { createCheckoutSession } from '../../auth/services/payment.api'
 import { useAuth } from '../../auth/hooks/useAuth'
 
 export default function PricingSection() {
@@ -18,19 +17,8 @@ export default function PricingSection() {
     }
   }
 
-  const handleProClick = async () => {
-    if (!user) {
-      navigate('/register')
-      return
-    }
-    try {
-      const data = await createCheckoutSession()
-      if (data.url) {
-        window.location.href = data.url
-      }
-    } catch (err) {
-      console.error('Checkout failed:', err)
-    }
+  const handleProClick = () => {
+    navigate(user ? '/upgrade' : '/register')
   }
 
   return (

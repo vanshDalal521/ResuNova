@@ -94,6 +94,7 @@ async function registerUserController(req, res, next) {
                 role: user.role || "user",
                 plan: user.plan,
                 subscriptionStatus: user.subscriptionStatus,
+                proExpiresAt: user.proExpiresAt || null,
                 reportsUsedThisMonth: user.reportsUsedThisMonth,
                 createdAt: user.createdAt
             },
@@ -160,6 +161,7 @@ async function loginUserController(req, res, next) {
                 role: user.role || "user",
                 plan: user.plan,
                 subscriptionStatus: user.subscriptionStatus,
+                proExpiresAt: user.proExpiresAt || null,
                 reportsUsedThisMonth: user.reportsUsedThisMonth,
                 createdAt: user.createdAt
             },
@@ -245,6 +247,7 @@ async function getMeController(req, res, next) {
                 role: user.role || "user",
                 plan: user.plan,
                 subscriptionStatus: user.subscriptionStatus,
+                proExpiresAt: user.proExpiresAt || null,
                 reportsUsedThisMonth: user.reportsUsedThisMonth,
                 createdAt: user.createdAt,
             },

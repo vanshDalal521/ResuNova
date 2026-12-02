@@ -28,14 +28,25 @@ app.use(helmet({
     contentSecurityPolicy: false,
 }))
 
-// CORS — strict, only allow frontend origin
-const ALLOWED_ORIGINS = [
+// CORS — allow local dev, configured FRONTEND_URL, and Vercel deployment origins
+const normalizeOrigin = (url) => (url ? url.trim().replace(/\/+$/, "") : "")
+const ALLOWED_ORIGINS = new Set([
     "http://localhost:8080",
     "http://127.0.0.1:8080",
-    ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
-]
+    normalizeOrigin(process.env.FRONTEND_URL),
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "",
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "",
+].filter(Boolean))
+
 app.use(cors({
-    origin: ALLOWED_ORIGINS,
+    origin(origin, callback) {
+        if (!origin) return callback(null, true)
+        const normalized = normalizeOrigin(origin)
+        if (ALLOWED_ORIGINS.has(normalized) || (process.env.VERCEL && /^https:\/\/[a-zA-Z0-9-]+\.vercel\.app$/.test(normalized))) {
+            return callback(null, true)
+        }
+        return callback(new Error("Not allowed by CORS"))
+    },
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept"],
@@ -172,7 +183,7 @@ app.use(express.static(frontendDist))
 /* Periodic cleanup of expired reservations (every 5 minutes) */
 setInterval(() => {
     releaseExpiredReservations().catch(err => console.error("Reservation cleanup error:", err.message))
-}, 5 * 60 * 1000)
+}, 5 * 60 * 1000).unref()
 
 /* Global Error Handler */
 app.use(errorHandler)

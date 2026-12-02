@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import {
   ShieldCheck, Users, FileText, Crown, Zap, MessageSquare, Map,
   Search, Trash2, ExternalLink, RefreshCw, Sparkles, LogOut,
-  CheckCircle2, ArrowRight, Activity, Award
+  CheckCircle2, ArrowRight, Activity, Award, Wallet, X, Clock
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Navbar from '../../../components/Navbar'
@@ -16,8 +16,39 @@ import {
   deleteAdminUser,
   fetchAdminReports,
   deleteAdminReport,
+  fetchAdminPayments,
 } from '../services/admin.api'
 import '../style/admin.scss'
+
+const isActiveProUser = (account) => {
+  if (!account) return false
+  if (account.role === 'admin') return true
+  if (account.plan !== 'pro' || account.subscriptionStatus !== 'active') return false
+  return !account.proExpiresAt || new Date(account.proExpiresAt).getTime() > Date.now()
+}
+
+const formatPaymentAmount = (amount, currency = 'INR') => {
+  try {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount)
+  } catch {
+    return `${currency} ${amount}`
+  }
+}
+
+const formatPaymentDate = (value) => {
+  if (!value) return '—'
+  return new Date(value).toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
 
 const AdminPanel = () => {
   const { user, loading: authLoading, handleLogout } = useAuth()
@@ -27,6 +58,7 @@ const AdminPanel = () => {
   const [stats, setStats] = useState(null)
   const [users, setUsers] = useState([])
   const [reports, setReports] = useState([])
+  const [payments, setPayments] = useState([])
   const [dataLoading, setDataLoading] = useState(true)
   const [busyId, setBusyId] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
@@ -35,14 +67,16 @@ const AdminPanel = () => {
   const loadAdminData = useCallback(async () => {
     try {
       setDataLoading(true)
-      const [statsRes, usersRes, reportsRes] = await Promise.all([
+      const [statsRes, usersRes, reportsRes, paymentsRes] = await Promise.all([
         fetchAdminStats(),
         fetchAdminUsers(),
         fetchAdminReports(),
+        fetchAdminPayments(),
       ])
       setStats(statsRes.stats)
       setUsers(usersRes.users || [])
       setReports(reportsRes.reports || [])
+      setPayments(paymentsRes.payments || [])
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to load admin telemetry')
     } finally {
@@ -61,7 +95,7 @@ const AdminPanel = () => {
   }, [authLoading, user, navigate, loadAdminData])
 
   const handleTogglePro = async (targetUser) => {
-    const nextPlan = targetUser.plan === 'pro' ? 'starter' : 'pro'
+    const nextPlan = isActiveProUser(targetUser) ? 'starter' : 'pro'
     const nextStatus = nextPlan === 'pro' ? 'active' : null
     try {
       setBusyId(targetUser._id)
@@ -141,6 +175,18 @@ const AdminPanel = () => {
         r.user?.username?.toLowerCase().includes(q)
     )
   }, [reports, searchQuery])
+
+  const filteredPayments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return payments
+    return payments.filter(
+      (p) =>
+        p.user?.username?.toLowerCase().includes(q) ||
+        p.user?.email?.toLowerCase().includes(q) ||
+        p.paymentId?.toLowerCase().includes(q) ||
+        p.orderId?.toLowerCase().includes(q)
+    )
+  }, [payments, searchQuery])
 
   if (authLoading || (!user && dataLoading)) {
     return (
@@ -302,6 +348,17 @@ const AdminPanel = () => {
                 : 'Loading…'}
             </div>
           </div>
+
+          <div className="admin-stat-card admin-glass">
+            <div className="admin-stat-card__top">
+              <span className="admin-stat-card__label">Paid Orders</span>
+              <div className="admin-stat-card__icon"><Wallet size={18} aria-hidden="true" /></div>
+            </div>
+            <div className="admin-stat-card__value">{stats?.payments?.paid ?? '—'}</div>
+            <div className="admin-stat-card__foot">
+              {stats ? `${formatPaymentAmount(stats.payments.totalRevenue || 0, 'INR')} total revenue` : 'Loading…'}
+            </div>
+          </div>
         </section>
 
         {/* ── Workspace Tabs & Table ── */}
@@ -328,6 +385,16 @@ const AdminPanel = () => {
                 <FileText size={15} aria-hidden="true" />
                 Reports ({reports.length})
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'payments'}
+                className={`admin-tab ${activeTab === 'payments' ? 'admin-tab--active' : ''}`}
+                onClick={() => setActiveTab('payments')}
+              >
+                <Wallet size={15} aria-hidden="true" />
+                Payments ({payments.length})
+              </button>
             </div>
 
             <search>
@@ -345,7 +412,9 @@ const AdminPanel = () => {
                     placeholder={
                       activeTab === 'users'
                         ? 'Search username or email…'
-                        : 'Search title, company, or user…'
+                        : activeTab === 'reports'
+                          ? 'Search title, company, or user…'
+                          : 'Search payer, email, or order/payment ID…'
                     }
                     aria-label="Search records"
                   />
@@ -398,6 +467,7 @@ const AdminPanel = () => {
                     {filteredUsers.map((u) => {
                       const isSelf = u._id === user.id
                       const isTargetAdmin = u.role === 'admin'
+                      const activePro = isActiveProUser(u)
                       return (
                         <tr key={u._id}>
                           <th>
@@ -417,9 +487,16 @@ const AdminPanel = () => {
                             </span>
                           </td>
                           <td data-label="Plan Tier">
-                            <span className={`admin-chip ${u.plan === 'pro' ? 'admin-chip--pro' : 'admin-chip--starter'}`}>
-                              {u.plan === 'pro' ? <><Crown size={12} /> Pro Active</> : 'Starter'}
+                            <span className={`admin-chip ${activePro ? 'admin-chip--pro' : 'admin-chip--starter'}`}>
+                              {activePro
+                                ? <><Crown size={12} /> Pro Active</>
+                                : u.plan === 'pro' ? 'Pro Expired' : 'Starter'}
                             </span>
+                            {activePro && u.proExpiresAt && (
+                              <span className="admin-payment-meta">
+                                until {new Date(u.proExpiresAt).toLocaleDateString()}
+                              </span>
+                            )}
                           </td>
                           <td data-label="Reports">{u.reportCount ?? 0}</td>
                           <td data-label="Joined">
@@ -435,7 +512,7 @@ const AdminPanel = () => {
                                 title={isTargetAdmin ? 'Admins always have full Pro access' : 'Toggle Pro plan'}
                               >
                                 <Crown size={12} aria-hidden="true" />
-                                {u.plan === 'pro' ? 'Set Starter' : 'Grant Pro'}
+                                {activePro ? 'Set Starter' : 'Grant Pro'}
                               </button>
                               <button
                                 type="button"
@@ -458,13 +535,14 @@ const AdminPanel = () => {
             ) : (
               <div className="admin-empty">No matching users found.</div>
             )
-          ) : filteredReports.length > 0 ? (
-            <div
-              tabIndex={0}
-              role="region"
-              aria-labelledby="admin-reports-caption"
-              className="admin-table-wrap"
-            >
+          ) : activeTab === 'reports' ? (
+            filteredReports.length > 0 ? (
+              <div
+                tabIndex={0}
+                role="region"
+                aria-labelledby="admin-reports-caption"
+                className="admin-table-wrap"
+              >
               <table className="admin-table">
                 <caption id="admin-reports-caption" style={{ display: 'none' }}>
                   Generated Interview Reports
@@ -532,8 +610,94 @@ const AdminPanel = () => {
                 </tbody>
               </table>
             </div>
+            ) : (
+              <div className="admin-empty">No interview reports found.</div>
+            )
+          ) : filteredPayments.length > 0 ? (
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="admin-payments-caption"
+              className="admin-table-wrap"
+            >
+              <table className="admin-table">
+                <caption id="admin-payments-caption" style={{ display: 'none' }}>
+                  Payment Gateway Transactions
+                </caption>
+                <thead>
+                  <tr>
+                    <th>Payer</th>
+                    <th>Amount</th>
+                    <th>Gateway Reference</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredPayments.map((p) => {
+                    const statusClass =
+                      p.status === 'PAID'
+                        ? 'admin-chip--approved'
+                        : p.status === 'FAILED'
+                          ? 'admin-chip--rejected'
+                          : 'admin-chip--pending'
+                    return (
+                      <tr key={p._id}>
+                        <th>
+                          <div className="admin-user-cell">
+                            <div className="admin-user-cell__avatar">
+                              {p.user?.username?.charAt(0).toUpperCase() || 'U'}
+                            </div>
+                            <div>
+                              <span className="admin-user-cell__name">{p.user?.username || 'Deleted user'}</span>
+                              <span className="admin-user-cell__email">{p.user?.email || '—'}</span>
+                            </div>
+                          </div>
+                        </th>
+                        <td data-label="Amount">
+                          <strong>{formatPaymentAmount(p.amount, p.currency)}</strong>
+                          <span className="admin-payment-meta">
+                            {(p.provider || 'razorpay').toUpperCase()} · Pro plan
+                          </span>
+                        </td>
+                        <td data-label="Gateway Reference">
+                          <code className="admin-payment-id">{p.paymentId || p.orderId}</code>
+                          {p.paymentId && p.orderId && (
+                            <span className="admin-payment-note" title={p.orderId}>Order: {p.orderId}</span>
+                          )}
+                        </td>
+                        <td data-label="Date">{formatPaymentDate(p.paidAt || p.createdAt)}</td>
+                        <td data-label="Status">
+                          <span className={`admin-chip ${statusClass}`}>
+                            {p.status === 'PAID' ? (
+                              <><CheckCircle2 size={12} /> Paid</>
+                            ) : p.status === 'FAILED' ? (
+                              <><X size={12} /> Failed</>
+                            ) : (
+                              <><Clock size={12} /> Created</>
+                            )}
+                          </span>
+                          {p.status === 'PAID' && p.expiresAt && (
+                            <span className="admin-payment-meta">
+                              Pro until {new Date(p.expiresAt).toLocaleDateString()}
+                            </span>
+                          )}
+                          {p.status === 'FAILED' && p.failureReason && (
+                            <span className="admin-payment-note" title={p.failureReason}>
+                              {p.failureReason}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           ) : (
-            <div className="admin-empty">No interview reports found.</div>
+            <div className="admin-empty">
+              No gateway transactions yet. Completed and attempted checkouts will appear here.
+            </div>
           )}
         </section>
       </main>
